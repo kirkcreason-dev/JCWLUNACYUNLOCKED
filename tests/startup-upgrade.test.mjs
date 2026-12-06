@@ -96,3 +96,16 @@ test('late arena snapshots are closed after invalidation and failed snapshots fa
   assert.equal(f.cache.disabled,true);for(let i=0;i<10;i++)assert.doesNotThrow(()=>f.cache.draw(f.target,image,2,null));
   assert.equal(f.allocations,1);assert.equal(f.draws.at(-1),image);
 });
+
+test('no shipped file uses a name that Brave Shields / uBlock block on github.io',async()=>{
+  // uBlock "Badware risks" (on by default in Brave and uBlock Origin) blocks these paths on
+  // every github.io site. One blocked module stops the whole game: fullscreen.js did (v0.19–v0.26.0).
+  const {readdir}=await import('node:fs/promises');
+  const blocked=[/\/fullscreen\.js$/,/\/before\.js$/,/\/js\/esc\.js$/,/\/js\/flscn\.js$/,/\/media\/beep\.mp3$/,/\/iossupport\//];
+  const walk=async dir=>(await Promise.all((await readdir(dir,{withFileTypes:true})).map(e=>e.isDirectory()?walk(new URL(e.name+'/',dir)):[new URL(e.name,dir).pathname]))).flat();
+  const files=await walk(new URL('../dist/',import.meta.url));
+  assert.ok(files.length>200);
+  for(const file of files)for(const rule of blocked)assert.doesNotMatch(file,rule,`${file} would be blocked by ad blockers`);
+  const main=await readFile(new URL('../dist/src/main.js',import.meta.url),'utf8');
+  assert.match(main,/from '\.\/screen-mode\.js\?v=/);assert.doesNotMatch(main,/fullscreen\.js/);
+});

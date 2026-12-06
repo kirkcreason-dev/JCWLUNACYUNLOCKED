@@ -1,3 +1,5 @@
+// Named screen-mode.js on purpose: ad blockers (the uBlock "Badware risks" list that Brave
+// Shields also uses) block every github.io/*/fullscreen.js, which stopped the whole game loading.
 export function fullscreenElement(doc){return doc.fullscreenElement||doc.webkitFullscreenElement||null;}
 export async function toggleFullscreen(element,doc){
   try{

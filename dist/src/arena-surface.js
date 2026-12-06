@@ -1,5 +1,5 @@
-import {ARENAS} from './arenas.js?v=0.26.0';
-import {drawArenaWordmarks} from './branding.js?v=0.26.0';
+import {ARENAS} from './arenas.js?v=0.26.1';
+import {drawArenaWordmarks} from './branding.js?v=0.26.1';
 
 export function paintArena(context,image,index,logo){
   const crop=ARENAS[index]?.crop;

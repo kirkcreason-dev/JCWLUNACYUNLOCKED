@@ -1,3 +1,9 @@
+# v0.26.1 — Loads in Brave (and with uBlock Origin)
+
+- The game never finished loading in Brave. Cause: Brave Shields and uBlock Origin use the uBlock "Badware risks" list, which blocks every `github.io/*/fullscreen.js` (a rule aimed at scam pages). The game's own `dist/src/fullscreen.js` matched it, and one blocked module stops the whole game. The file is now `dist/src/screen-mode.js`; nothing else changed in it.
+- Checked every game file and online address against EasyList, EasyPrivacy, the uBlock Origin lists and Brave's own lists: that was the only match. A new test fails the build if a blocked file name comes back.
+- Reproduced by blocking that one file in Chromium (v0.26.0: RETRY LOADING; v0.26.1: loads). Not run in Brave itself. 383 tests.
+
 # v0.26.0 — Presentation build merged, livelier wrestlers
 
 **Merged the "presentation and browser resilience" build (shipped as a v0.24.0 ZIP on the older v0.23.0 line) into the live game.** Every live fix and feature is kept.

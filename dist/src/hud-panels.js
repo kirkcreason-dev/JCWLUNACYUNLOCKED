@@ -1,5 +1,5 @@
-import {ARENAS} from './arenas.js?v=0.26.0';
-import {weaponRemaining,escapeTarget,defenderOf} from './engine.js?v=0.26.0';
+import {ARENAS} from './arenas.js?v=0.26.1';
+import {weaponRemaining,escapeTarget,defenderOf} from './engine.js?v=0.26.1';
 const clamp=n=>Math.max(0,Math.min(1,n));
 export const SIDE_COLORS=['#b0ff20','#fa268b'];
 // Names for team play: "JEFF LANE & SHAGGY 2 DOPE".

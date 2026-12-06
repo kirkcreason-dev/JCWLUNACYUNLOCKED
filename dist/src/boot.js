@@ -23,5 +23,5 @@
     fail
   };
   timer=setTimeout(fail,25000);
-  import('./main.js?v=0.26.0').catch(error=>{console.error('Game startup failed:',error);fail();});
+  import('./main.js?v=0.26.1').catch(error=>{console.error('Game startup failed:',error);fail();});
 })();

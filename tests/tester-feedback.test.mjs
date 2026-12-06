@@ -5,7 +5,7 @@ import {Match,emptyInput,LEFT,MOVES} from '../dist/src/engine.js';
 import {phoneLayout,arenaCamera} from '../dist/src/phone-layout.js';
 import {Haptics} from '../dist/src/haptics.js';
 import {ArcadeRewards} from '../dist/src/arcade-rewards.js';
-import {toggleFullscreen,fullscreenElement} from '../dist/src/fullscreen.js';
+import {toggleFullscreen,fullscreenElement} from '../dist/src/screen-mode.js';
 import {packSnapshot,validSnapshot} from '../dist/src/online-protocol.js';
 const roster=JSON.parse(await readFile(new URL('../dist/assets/roster.json',import.meta.url)));
 const tick=(m,a={},b={})=>m.step([{...emptyInput(),...a},{...emptyInput(),...b}]);

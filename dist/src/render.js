@@ -1,11 +1,11 @@
-import {ArenaSurface} from './arena-surface.js?v=0.26.0';
-import {drawMatchHud,formatTitle,teamNames,SIDE_COLORS} from './hud-panels.js?v=0.26.0';
-import {FLOOR,LEFT,RIGHT,throwBreakWindow,escapeTarget,MOVEMENT_PACE,attackTiming,weaponRemaining,isLocalMode,POLE_RETRIEVE_TIME,defenderOf} from './engine.js?v=0.26.0';
-import {ARENAS} from './arenas.js?v=0.26.0';
-import {weaponGrip} from './weapon-grips.js?v=0.26.0';
-import {attackPose} from './attack-animation.js?v=0.26.0';
-import {arenaCamera} from './phone-layout.js?v=0.26.0';
-import {drawArenaWordmarks} from './branding.js?v=0.26.0';
+import {ArenaSurface} from './arena-surface.js?v=0.26.1';
+import {drawMatchHud,formatTitle,teamNames,SIDE_COLORS} from './hud-panels.js?v=0.26.1';
+import {FLOOR,LEFT,RIGHT,throwBreakWindow,escapeTarget,MOVEMENT_PACE,attackTiming,weaponRemaining,isLocalMode,POLE_RETRIEVE_TIME,defenderOf} from './engine.js?v=0.26.1';
+import {ARENAS} from './arenas.js?v=0.26.1';
+import {weaponGrip} from './weapon-grips.js?v=0.26.1';
+import {attackPose} from './attack-animation.js?v=0.26.1';
+import {arenaCamera} from './phone-layout.js?v=0.26.1';
+import {drawArenaWordmarks} from './branding.js?v=0.26.1';
 const fit=(n,min,max)=>Math.max(min,Math.min(max,n));
 const ease=n=>{n=fit(n,0,1);return n*n*(3-2*n);};
 // Ring distance covered by one walk/run frame, matching the engine's normal pace.
