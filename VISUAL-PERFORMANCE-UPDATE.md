@@ -1,3 +1,5 @@
+> Merged into the live game as part of **v0.26.0** (see CHANGELOG.md). The notes below are the original build's own, written against its v0.23.0 baseline: the live game additionally keeps the age gate, Lunatics Only lock, secret fighters and v25 / LU250 online rooms, and hides the direct-game link where the members lock would block it.
+
 # Lunacy Unlocked v0.24.0
 
 ## What changed

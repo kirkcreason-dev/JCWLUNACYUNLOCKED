@@ -7,6 +7,9 @@ import {attackPose} from './attack-animation.js?v=0.26.0';
 import {arenaCamera} from './phone-layout.js?v=0.26.0';
 import {drawArenaWordmarks} from './branding.js?v=0.26.0';
 const fit=(n,min,max)=>Math.max(min,Math.min(max,n));
+const ease=n=>{n=fit(n,0,1);return n*n*(3-2*n);};
+// Ring distance covered by one walk/run frame, matching the engine's normal pace.
+const WALK_STEP=24.5,RUN_STEP=28,CARRY_RUN_STEP=34,TOP_SPEED=245*MOVEMENT_PACE*1.48;
 export {formatTitle};
 export class Renderer {
   constructor(canvas,roster,atlases,arenas,banners={},combatFx={},options={}){
@@ -25,7 +28,7 @@ export class Renderer {
     // Reset only on recovery, never on ordinary frames or viewport notifications.
     this.canvas.width=this.canvas.width;this.ctx=this.canvas.getContext('2d');this.shade=null;this.arenaSurface.invalidate();this.reset();
   }
-  reset(){this.camera=null;this.particles=[];this.popups=[];this.spriteFx=[];this.healthTrail=[100,100];this.healthWait=[0,0];this.lastHealth=[100,100];this.lastMeter=[0,0];this.shakeOffset=[0,0];this.clock=0;this.graphic=null;}
+  reset(){this.motionState=[];this.camera=null;this.particles=[];this.popups=[];this.spriteFx=[];this.healthTrail=[100,100];this.healthWait=[0,0];this.lastHealth=[100,100];this.lastMeter=[0,0];this.shakeOffset=[0,0];this.clock=0;this.graphic=null;}
   receive(events,match=null){const P=i=>`P${(match?.fighters?.[i]?.player??i)+1}`;for(const e of events){
     this.combatEffect(e,match);
     if(e.type==='elimination'&&e.live)for(const out of e.eliminated||[])this.popups.push({screen:true,text:`${(match?.roster[out.id]?.name||'WRESTLER').toUpperCase()} ELIMINATED · ${e.method||''}`.replace(/ · $/,''),life:1.6,color:SIDE_COLORS[out.side]});
@@ -84,7 +87,7 @@ export class Renderer {
     // The camera sits a little closer than the full ring and pans with the
     // pair; it never shows past the arena edges or a second backdrop.
     if(match&&!menu){const camera=arenaCamera(match.fighters,{portrait:this.portrait,compact:this.compact,floor:FLOOR,height,previous:this.camera,dt});this.camera=camera;c.translate(camera.x,camera.y);c.scale(camera.zoom,camera.zoom);}
-    this.clock+=dt;
+    this.clock+=dt;this.frameDt=dt;
     if(dt>0){const shake=!this.reduced&&!menu?Math.min(match?.shake||0,this.lowPower?4:8):0;this.shakeOffset=shake?[(Math.random()-.5)*shake,(Math.random()-.5)*shake*.55]:[0,0];}
     c.translate(...this.shakeOffset);
     if(bg)this.arenaSurface.draw(c,bg,arena,this.bannerArt.unlocked);
@@ -136,12 +139,48 @@ export class Renderer {
     c.save();c.globalAlpha=fit(notice.life*3,0,1);c.fillStyle='#100a19ed';c.fillRect(200,y-34,880,49);
     this.text(notice.text,640,y,phone?36:25,notice.color,'center',true);c.restore();
   }
+  // Presentation-only motion memory for one wrestler slot: how far they really moved
+  // since the last drawn frame drives the step cycle, lean, turn pop and landing squash.
+  // The simulation, saves and online snapshots never read any of it.
+  motion(f,index,match){
+    const dt=this.frameDt||0;let s=this.motionState[index];
+    // A new wrestler in the slot (tag, next fall) or a reset position starts clean.
+    if(!s||s.id!==f.id||Math.abs(f.x-s.x)>90)s=this.motionState[index]={id:f.id,x:f.x,z:f.z,facing:f.facing,state:f.state,stride:0,speed:0,lean:0,turn:1,land:1};
+    if(dt<=0)return s;
+    const dx=f.x-s.x,grounded=f.z===0,walking=(f.state==='walk'||f.state==='run')&&match.phase==='fight',loose=!this.reduced&&!f.out;
+    s.speed+=(dx/dt-s.speed)*(1-Math.exp(-16*dt));
+    if(walking){
+      // Legs follow the ground actually covered, so feet do not skate while speed ramps
+      // up, and only shuffle slowly when a rope or an opponent is in the way.
+      const carrying=f.weapon&&f.weapon!=='none',step=f.state==='run'?(carrying?CARRY_RUN_STEP:RUN_STEP):WALK_STEP;
+      const rate=(f.state==='run'&&!carrying?13:10)*f.definition.speed*MOVEMENT_PACE;
+      s.stride+=Math.max(Math.abs(dx)/step,dt*rate*.3);
+    }else s.stride=0;
+    if(loose){
+      if(f.facing!==s.facing&&grounded&&['idle','walk','run'].includes(f.state))s.turn=0;
+      const landed=s.z>0&&grounded&&['jump','idle','walk','run','block'].includes(f.state);
+      if(landed)s.land=0;
+      if(landed||(s.state==='run'&&f.state!=='run'&&grounded&&Math.abs(s.speed)>260&&['idle','walk','block'].includes(f.state)))this.dust(f.x,Math.sign(s.speed)||f.facing);
+    }
+    s.turn=Math.min(1,s.turn+dt/.12);s.land=Math.min(1,s.land+dt/.16);
+    // Lean into the direction of travel: on the mat while walking or running, and through a jump.
+    const target=loose&&((walking&&grounded)||(f.state==='jump'&&!grounded))?fit(s.speed*f.facing/(TOP_SPEED*f.definition.speed),-1,1)*.05:0;
+    s.lean+=(target-s.lean)*(1-Math.exp(-14*dt));
+    s.x=f.x;s.z=f.z;s.facing=f.facing;s.state=f.state;
+    return s;
+  }
+  dust(x,direction){
+    for(let i=0;i<(this.lowPower?3:6);i++)this.particles.push({x:x-direction*(8+Math.random()*26),y:FLOOR-2-Math.random()*6,vx:-direction*(20+Math.random()*70),vy:-30-Math.random()*70,life:.16+Math.random()*.16,max:.34,color:'#d8cde2',size:2+Math.random()*3});
+  }
   fighter(f,index,match,look={}){
     const c=this.ctx,def=f.definition,atlas=this.atlases[f.id],animations=def.animations;
     if(!atlas)return;
     // Eliminated four-way wrestlers stay down a moment, then roll out of the ring.
     const fade=f.out?1-fit(((f.outTime||0)-.7)/.8,0,1):look.alpha??1;if(fade<=0)return;
     let anim='idle',progress=null,rotation=0,offsetX=0,offsetY=0,scaleX=1,scaleY=1,centered=false,attackFrame=null,propGuitar=false;
+    const s=look.apron?null:this.motion(f,index,match),lively=Boolean(s)&&!this.reduced&&!f.out;
+    // Extra body motion on top of the sprite frame: lift, lean (toward facing), squash, hit shake.
+    let lift=0,lean=lively?s.lean:0,bodyX=1,bodyY=1,shake=0;
     switch(f.state){
       case 'walk':anim='walk';break;
       case 'run':anim='run';break;
@@ -153,9 +192,18 @@ export class Renderer {
       case 'jump':anim='jump';progress=def.edition?(f.vz>300?.28:f.vz>-300?.55:.88):.5;break;
       case 'block':anim=animations.grapple?'grapple':'lift';progress=0;scaleX=.98;break;
       case 'light':case 'heavy':case 'special':{
-        const pose=attackPose(def,f.move||f.state,f.t,f.attackStyle);attackFrame=pose.frame;offsetX=pose.offsetX;propGuitar=pose.propGuitar;break;
+        const pose=attackPose(def,f.move||f.state,f.t,f.attackStyle);attackFrame=pose.frame;offsetX=pose.offsetX;propGuitar=pose.propGuitar;
+        // Heavy strikes and weapon swings pull back during the wind-up, drive forward on
+        // contact and settle through recovery. Range and timing are the engine's, unchanged.
+        const timing=lively&&f.state==='heavy'&&f.move?attackTiming(f.move,f.attackStyle):null;
+        if(timing){
+          const hit=timing.startup+timing.active;
+          const drive=f.t<timing.startup?-.45*ease(f.t/timing.startup):f.t<hit?1:1-ease((f.t-hit)/timing.recovery);
+          offsetX+=12*drive;lean+=.055*drive;
+        }
+        break;
       }
-      case 'hurt':if(!this.reduced&&f.t<.10){scaleX=1.035;scaleY=.97;offsetX=-5;}anim=f.exhausted&&animations.exhausted?'exhausted':'hurt';break;
+      case 'hurt':if(!this.reduced&&f.t<.10){scaleX=1.035;scaleY=.97;offsetX=-5;}if(lively)lean-=.11*Math.exp(-f.t*9);anim=f.exhausted&&animations.exhausted?'exhausted':'hurt';break;
       case 'down':{
         const fall=f.fallFace==='front'?'fallFront':'fallBack';
         if(animations[fall]&&f.t<(f.fallDuration||0)){anim=fall;progress=fit(f.t/f.fallDuration,0,.999);}
@@ -183,14 +231,29 @@ export class Renderer {
     if(match.phase==='roundEnd'&&f.state==='down'&&animations.kneel&&f.hp>0&&match.phaseTime>1.5){anim='kneel';progress=fit((match.phaseTime-1.5)/.8,0,.999);}
     if(f.facing===-1&&animations[anim+'Reverse'])anim+='Reverse';
     const fs=animations[anim]?.length?animations[anim]:animations.idle;
-    let fi=progress===null?Math.floor(f.t*(anim.startsWith('run')?13*f.definition.speed*MOVEMENT_PACE:anim.startsWith('walk')||anim.startsWith('carry')?10*f.definition.speed*MOVEMENT_PACE:anim==='hurt'?7:4))%fs.length:Math.min(fs.length-1,Math.floor(progress*fs.length));
+    const striding=Boolean(s)&&progress===null&&match.phase==='fight'&&(f.state==='walk'||f.state==='run');
+    let fi=striding?Math.floor(s.stride)%fs.length:progress===null?Math.floor(f.t*(anim.startsWith('run')?13*f.definition.speed*MOVEMENT_PACE:anim.startsWith('walk')||anim.startsWith('carry')?10*f.definition.speed*MOVEMENT_PACE:anim==='hurt'?7:4))%fs.length:Math.min(fs.length-1,Math.floor(progress*fs.length));
     if((anim==='walk'||anim==='run'||anim.startsWith('carry'))&&f.walkDirection*f.facing<0)fi=fs.length-1-fi;
     const entry=attackFrame||fs[fi];
     if(!entry)return;
-    if(f.state==='idle'&&!this.reduced){const breath=Math.sin(f.t*3.4+index)*.005;scaleY=1+breath;scaleX=1-breath*.4;}
+    if(f.state==='idle'&&!this.reduced){const breath=Math.sin(f.t*3.4+index)*.008;scaleY=1+breath;scaleX=1-breath*.4;if(lively)lean+=Math.sin(f.t*1.9+index*2)*.007;}
+    if(lively){
+      // Two small bounces per step cycle; a run leaves the mat a little more than a walk.
+      if(striding)lift-=(f.state==='run'?4:2)*Math.abs(Math.sin(s.stride/fs.length*Math.PI*2));
+      if(s.turn<1)bodyX*=.6+.4*ease(s.turn);                       // quick pivot when turning round
+      if(f.state==='jump'&&f.z>0){const v=Math.abs(fit(f.vz/615,-1,1));bodyY*=1+.05*v;bodyX*=1-.035*v;}
+      if(s.land<1){const k=1-ease(s.land);bodyY*=1-.09*k;bodyX*=1+.06*k;}   // landing squash
+      // A body hitting the mat bounces once before it settles.
+      if(f.state==='down'){const u=(f.t-(f.fallDuration||0))/.2;if(u>0&&u<1)lift-=8*Math.sin(Math.PI*u)*(1-u*.5);}
+      // Hit-stop: the wrestler taking the blow rattles while the frame holds.
+      if(match.hitStop>0&&(f.state==='hurt'||f.state==='block'))shake=(Math.floor(this.clock*60)%2?1:-1)*(f.state==='hurt'?3:1.5);
+    }
+    const posed=lift!==0||lean!==0||bodyX!==1||bodyY!==1||shake!==0;
     // Shadows anchor feet to the canvas floor, independently of animation crop bounds.
     c.save();c.globalAlpha=.35*fade*(1-fit(f.z/400,0,.8));c.fillStyle='#050305';c.beginPath();c.ellipse(f.x,FLOOR+3,f.state==='down'||f.state==='pinned'?88:45,10,0,0,Math.PI*2);c.fill();c.restore();
     const carrying=['idle','walk','run','equip'].includes(f.state),carryArt=animations['carry'+f.weapon?.[0]?.toUpperCase()+f.weapon?.slice(1)];
+    // The pose turns about the feet, in ring space, so a held weapon moves with the body.
+    if(posed){c.save();c.translate(f.x+shake,FLOOR-f.z+lift);c.rotate(lean*f.facing);c.scale(bodyX,bodyY);c.translate(-f.x,f.z-FLOOR);}
     if((def.overlayWeapons?.includes(f.weapon)&&((carrying&&!carryArt?.length)||(['heavy','special'].includes(f.state)&&f.attackStyle===f.weapon)))||(def.overlayWeapons&&f.weapon==='chair'&&carrying&&!carryArt?.length))this.weaponProp(f,entry,offsetX);
     c.save();c.globalAlpha=fade;c.translate(f.x+offsetX*f.facing,FLOOR-f.z+offsetY);c.scale(f.facing*scaleX,scaleY);c.rotate(rotation);
     if(entry.flipX)c.scale(-1,1);
@@ -207,6 +270,7 @@ export class Renderer {
       c.drawImage(atlas,prop.x,prop.y,prop.w,prop.h,-prop.w*.5,-20,prop.w,prop.h);c.restore();
     }
     c.restore();
+    if(posed)c.restore();
 
     if(f.state==='block'){
       c.save();c.strokeStyle=f.guard<25?'#ff5072':'#85dfff';c.lineWidth=3;c.globalAlpha=.6;c.beginPath();c.ellipse(f.x+f.facing*45,FLOOR-118,24,90,0,-Math.PI/2,Math.PI/2,f.facing<0);c.stroke();c.restore();

@@ -1,3 +1,12 @@
+# v0.26.0 — Merge and animation verification
+
+- `npm test`: **382 passing tests**: the 369 live tests, the presentation build's start-up/failure-injection tests (adapted to the age gate and members lock), and new tests for distance-driven step cycles, presentation-only motion and Reduce Motion.
+- `npm run check`: syntax, UI references, 40 fighters, 4,901 animation frames, six arenas, 61 sound samples.
+- Browser (Chromium, local server): full CPU match on desktop; Tag, Tornado and Elimination on desktop and on phone portrait/landscape layouts with touch controls; a two-browser online 4-player Tornado match with CPU-filled seats over an in-memory stand-in for Firebase (both screens reached the same result).
+- Animation reviewed as before/after frame strips drawn by the shipped renderer (walk, run, turn, jump, heavy strike, taking a hit, knockdown, stop). Not verified on physical phones or with live Firebase.
+
+---
+
 # v0.23.0 — Bigfoot verification
 
 - `npm test`: **327 passing tests**. Roster-wide movement, combos, weapons, taunts, climbs/dives, recovery, completed CPU matches on three difficulties, rendering and saved modes now include all 40 fighters.

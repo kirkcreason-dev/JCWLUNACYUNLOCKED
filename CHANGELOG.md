@@ -1,3 +1,24 @@
+# v0.26.0 — Presentation build merged, livelier wrestlers
+
+**Merged the "presentation and browser resilience" build (shipped as a v0.24.0 ZIP on the older v0.23.0 line) into the live game.** Every live fix and feature is kept.
+
+- New match HUD on desktop and phones: dark panels, fitted names, segmented health bars, separate guard and finisher meters, HP read-out and fall markers. It was rebuilt to cover everything the live game has that the ZIP did not: Tag Team (partner name and health, TAG %), Tornado Tag (both partners per side), Elimination (wrestlers left), 4-player labels (YOU / ONLINE / CPU · P1–P4), controller kick-out prompts and pins on any wrestler.
+- Cleaner fighter cards, setup controls and dialogs (polish.css); menu blur and roster-image filters removed for speed. Loading shows a progress bar.
+- Start-up is more robust: the roster download has a time limit and one retry, a watchdog shows RETRY LOADING if the game's code is blocked or stalls, menus no longer wait for the arena preview or for sound, a denied controller permission no longer interrupts play, and controllers are read once per frame.
+- The arena backdrop is composed once and reused (one bitmap), with a fallback where browsers refuse it.
+- Kept from the live game: secret fighters, the date-of-birth gate (the watchdog only starts after it), the Lunatics Only lock (the ZIP's "open game directly" link is hidden where the lock would block it), the closer action camera, Jeff Lane's roster corrections, match reports to jcwlunacy.net, 4 on 4 Elimination, online 4-player rooms, Tag/Tornado, controller mode and Bigfoot's ratings. No artwork, sound or roster record changed.
+- The default CPU opponent is no longer a mirror of your own pick.
+
+**Sprite animation and movement** (drawing only — moves, speeds, reach, timing, saves and online play are unchanged, so v0.25 players can still share rooms):
+
+- Legs follow the ground actually covered, so feet no longer skate while a walk speeds up into a run, and a wrestler pushing against the ropes or an opponent shuffles instead of marching on the spot. Walk and run keep one continuous step cycle.
+- Walking and running have a small bounce per step and lean into the direction of travel; jumps lean too, stretch on the way up and squash on landing, with a puff of dust on landings and hard stops.
+- Turning round has a quick pivot instead of an instant mirror flip.
+- Heavy strikes and weapon swings pull back in the wind-up and drive forward on contact. The wrestler taking the hit rocks back and rattles during the hit pause; a body hitting the mat bounces once.
+- Idle stance breathes and sways a little more.
+- All of it switches off with the device's Reduce Motion setting.
+- 13 new tests (382 total). Checked with frame-by-frame before/after strips of the real renderer, full matches on desktop and phone layouts, and a two-browser online 4-player match.
+
 # v0.25.3 — You control your tag partner
 
 - **TAG TEAM · CPU**: you now control both wrestlers on your team. Tag in your corner (TAUNT) and you take over your partner; tag back and you're the first wrestler again. The CPU no longer plays your partner, so it can't stay in and lose the match for you. The CPU team still tags on its own.

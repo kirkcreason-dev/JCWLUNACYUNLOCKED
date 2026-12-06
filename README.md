@@ -1,6 +1,10 @@
 # JCW Lunacy: Lunacy Unlocked
 
-A playable 2D arcade wrestling fighter built from the supplied JCW wrestler sheets, arena artwork, and Genesis-style Fight Club track. Version **0.24.0**.
+A playable 2D arcade wrestling fighter built from the supplied JCW wrestler sheets, arena artwork, and Genesis-style Fight Club track. Version **0.26.0**.
+
+## Presentation merge and livelier wrestlers (v0.26.0)
+
+The "presentation and browser resilience" ZIP is merged into the live game: new HUD panels (extended to Tag, Tornado, Elimination and 4-player rooms), cleaner cards and dialogs, a start-up watchdog with RETRY LOADING, bounded roster loading, tolerant controller polling and non-blocking sound. See [VISUAL-PERFORMANCE-UPDATE.md](VISUAL-PERFORMANCE-UPDATE.md) for that build's own notes. Wrestlers also move better: steps follow the ground covered, with bounce, lean, a pivot when turning, jump stretch and landing squash, heavier-looking strikes and hit reactions. These are drawing-only changes; gameplay, saves and online rooms (v25 / LU250) are unchanged.
 
 ## Real 4-player (v0.25.0)
 
