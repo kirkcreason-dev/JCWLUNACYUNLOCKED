@@ -19,6 +19,7 @@ import {phoneLayout,canvasSize,resizeCanvas} from '../dist/src/phone-layout.js';
 import {ARENAS} from '../dist/src/arenas.js';
 import {RosterSelection} from '../dist/src/roster-selection.js';
 import {SecretFighters} from '../dist/src/secret-fighters.js';
+import {loadGameJson} from '../dist/src/resource-loader.js';
 import {fighterProfile} from '../dist/src/fighter-profile.js';
 import {Coach} from '../dist/src/coach.js';
 import {Renderer as ActualRenderer} from '../dist/src/render.js';
@@ -43,7 +44,7 @@ async function controller(storage=store()){
  const context=vm.createContext({console:{error(){}},document,localStorage:storage,performance:{now:()=>0},Date,Math,Error,Map,Set,Promise,JSON,Number,Boolean,Array,Object,String,globalThis:undefined,
   matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},getComputedStyle:()=>({getPropertyValue:()=>0}),innerWidth:1280,innerHeight:720,devicePixelRatio:1,requestAnimationFrame:fn=>frames.push(fn),setTimeout,clearTimeout,
   Haptics,Input,Sound,OnlineSession,SquadSession,seatsOf,squadTeams,cpuSeats,teamOfSeat,formatTitle,Renderer,Match,STEP,emptyInput,isPoleMode,isLocalMode,isEliminationMode,isTeamMode,TEAM_SIZE,ArcadeRun,resultTicket,ArcadeRewards,ARCADE_REWARDS,MatchRecord,Championship,STAGES,championshipLabel,championshipArena,FramePacer,RenderBudget,ARENAS,RosterSelection,SecretFighters,fighterProfile,Coach,
-  fetch:async()=>({ok:true,json:async()=>roster}),loadOptionalArtwork:async()=>[],
+  fetch:async()=>({ok:true,json:async()=>roster}),loadGameJson:(url,options)=>loadGameJson(url,{...options,fetcher:async()=>({ok:true,json:async()=>roster})}),loadOptionalArtwork:async()=>[],
   retainMatchArtwork,fighterAtlas,fighterPortrait,phoneLayout,canvasSize,resizeCanvas,connectFirebase(){},fullscreenElement:()=>null,
   loadGameImage:url=>{loads.push(url);if(defer)return new Promise((resolve,reject)=>pending.push({resolve:()=>resolve({src:url}),reject}));return fail?Promise.reject(new Error('Image unavailable')):Promise.resolve({src:url});},
   rosterInput:roster,campaignStorage:storage
@@ -105,7 +106,16 @@ test('boot exposes a saved non-default fighter run and the resume button restore
  await c.get('resume-arcade').onclick();assert.equal(c.h.match.ids[0],39);assert.equal(c.h.match.options.difficulty,'hard');assert.equal(c.h.match.options.arcadeIndex,1);assert.equal(c.h.arena,5);assert.equal(c.h.match.round,3);assert.deepEqual([...c.h.match.wins],[1,1]);
 });
 test('boot keeps the continue label for the default fighter and difficulty',async()=>{
- const c=await controller();c.h.runs.start(roster[1].id,'normal',0);await c.h.init(); // roster[0] (Violent J) is a locked secret fighter; 2 Tuff Tony is the default pickassert.equal(c.get('fight').textContent,'CONTINUE ARCADE RUN');
+ // roster[0] (Violent J) is a locked secret fighter; 2 Tuff Tony is the default pick.
+ const c=await controller();c.h.runs.start(roster[1].id,'normal',0);await c.h.init();
+ assert.equal(c.get('fight').textContent,'CONTINUE ARCADE RUN');
+});
+test('startup exposes playable menus even when the decorative arena preview is still pending',async()=>{
+ const c=await controller();c.setDeferred(true);await c.h.init();
+ assert.equal(c.get('boot-start').disabled,false);assert.equal(c.get('enter-game').disabled,false);assert.equal(c.get('fight').disabled,false);
+ assert.ok(c.pending.length>0);assert.equal(c.get('boot-start').textContent,'PRESS START');
+ for(const request of c.pending.splice(0))request.reject(Error('Preview blocked'));await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(c.get('boot-start').disabled,false);assert.equal(c.h.fault,null);
 });
 test('graphics recovery on a completed match reopens results without recounting its win',async()=>{
  const c=await controller();await c.h.startMatch();win(c);c.h.renderer.contextLost=true;c.h.recoverRuntime(new Error('GPU reset'),true);

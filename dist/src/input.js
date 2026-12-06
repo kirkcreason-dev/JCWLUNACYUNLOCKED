@@ -1,4 +1,4 @@
-import {emptyInput,STEP,MOVES} from './engine.js?v=0.25.3';
+import {emptyInput,STEP,MOVES} from './engine.js?v=0.26.0';
 const REPEAT_HIT_INTERVAL=MOVES.light.startup+MOVES.light.active+MOVES.light.recovery+.03;
 export const KEYMAPS=[
   {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'block',KeyZ:'light',KeyX:'heavy',KeyC:'grapple',KeyV:'special',KeyJ:'light',KeyK:'heavy',KeyL:'grapple',KeyU:'special',KeyQ:'weapon',KeyE:'taunt',ShiftLeft:'run'},
@@ -110,5 +110,7 @@ export class Input extends InputState {
   paintTouch(){const escape=[...this.pointers.values()].some(p=>p.escape);for(const button of this.touchButtons||[]){const pressed=button.dataset.key==='escape'?escape:Boolean(this.touch[button.dataset.key]);if(button.classList.contains('pressed')!==pressed)button.classList.toggle('pressed',pressed);}}
   clearTouch(){super.clearTouch();this.dpadRect=null;this.paintTouch();}
   clear(){super.clear();this.paintTouch();}
-  read(){return super.read(navigator.getGamepads?.()||[]);}
+  pollPads(){try{return globalThis.navigator?.getGamepads?.()||[];}catch{return [];}}
+  beginFrame(){this.framePads=this.pollPads();}
+  read(){return super.read(this.framePads||this.pollPads());}
 }

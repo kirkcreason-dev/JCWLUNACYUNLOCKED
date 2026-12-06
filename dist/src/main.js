@@ -1,30 +1,31 @@
-import {fighterPortrait,fighterAtlas} from './fighter-artwork.js?v=0.25.3';
-import {RenderBudget} from './render-budget.js?v=0.25.3';
-import {Coach} from './coach.js?v=0.25.3';
-import {loadGameImage} from './image-loader.js?v=0.25.3';
-import {fighterProfile} from './fighter-profile.js?v=0.25.3';
-import {Championship,STAGES,championshipLabel,championshipArena} from './championship.js?v=0.25.3';
-import {SecretFighters} from './secret-fighters.js?v=0.25.3';
-import {Match,STEP,emptyInput,isPoleMode,isLocalMode,isEliminationMode,isTeamMode,TEAM_SIZE} from './engine.js?v=0.25.3';
-import {SquadSession,seatsOf,squadTeams,cpuSeats,teamOfSeat} from './online-squad.js?v=0.25.3';
-import {Renderer,formatTitle} from './render.js?v=0.25.3';
-import {Input} from './input.js?v=0.25.3';
-import {Sound} from './audio.js?v=0.25.3';
-import {ARENAS} from './arenas.js?v=0.25.3';
-import {touchContext} from './touch-ui.js?v=0.25.3';
-import {OnlineSession} from './online.js?v=0.25.3';
-import {connectFirebase} from './firebase-online.js?v=0.25.3';
-import {SnapshotBuffer,SquadSnapshotBuffer} from './online-protocol.js?v=0.25.3';
-import {RosterSelection} from './roster-selection.js?v=0.25.3';
-import {retainMatchArtwork} from './artwork-cache.js?v=0.25.3';
-import {phoneLayout,canvasSize,resizeCanvas} from './phone-layout.js?v=0.25.3';
-import {FramePacer} from './frame-pacer.js?v=0.25.3';
-import {loadOptionalArtwork} from './optional-artwork.js?v=0.25.3';
-import {Haptics} from './haptics.js?v=0.25.3';
-import {ArcadeRewards,ARCADE_REWARDS} from './arcade-rewards.js?v=0.25.3';
-import {fullscreenElement,toggleFullscreen} from './fullscreen.js?v=0.25.3';
-import {ArcadeRun,resultTicket} from './arcade-run.js?v=0.25.3';
-import {MatchRecord} from './match-record.js?v=0.25.3';
+import {loadGameJson} from './resource-loader.js?v=0.26.0';
+import {fighterPortrait,fighterAtlas} from './fighter-artwork.js?v=0.26.0';
+import {RenderBudget} from './render-budget.js?v=0.26.0';
+import {Coach} from './coach.js?v=0.26.0';
+import {loadGameImage} from './image-loader.js?v=0.26.0';
+import {fighterProfile} from './fighter-profile.js?v=0.26.0';
+import {Championship,STAGES,championshipLabel,championshipArena} from './championship.js?v=0.26.0';
+import {SecretFighters} from './secret-fighters.js?v=0.26.0';
+import {Match,STEP,emptyInput,isPoleMode,isLocalMode,isEliminationMode,isTeamMode,TEAM_SIZE} from './engine.js?v=0.26.0';
+import {SquadSession,seatsOf,squadTeams,cpuSeats,teamOfSeat} from './online-squad.js?v=0.26.0';
+import {Renderer,formatTitle} from './render.js?v=0.26.0';
+import {Input} from './input.js?v=0.26.0';
+import {Sound} from './audio.js?v=0.26.0';
+import {ARENAS} from './arenas.js?v=0.26.0';
+import {touchContext} from './touch-ui.js?v=0.26.0';
+import {OnlineSession} from './online.js?v=0.26.0';
+import {connectFirebase} from './firebase-online.js?v=0.26.0';
+import {SnapshotBuffer,SquadSnapshotBuffer} from './online-protocol.js?v=0.26.0';
+import {RosterSelection} from './roster-selection.js?v=0.26.0';
+import {retainMatchArtwork} from './artwork-cache.js?v=0.26.0';
+import {phoneLayout,canvasSize,resizeCanvas} from './phone-layout.js?v=0.26.0';
+import {FramePacer} from './frame-pacer.js?v=0.26.0';
+import {loadOptionalArtwork} from './optional-artwork.js?v=0.26.0';
+import {Haptics} from './haptics.js?v=0.26.0';
+import {ArcadeRewards,ARCADE_REWARDS} from './arcade-rewards.js?v=0.26.0';
+import {fullscreenElement,toggleFullscreen} from './fullscreen.js?v=0.26.0';
+import {ArcadeRun,resultTicket} from './arcade-run.js?v=0.26.0';
+import {MatchRecord} from './match-record.js?v=0.26.0';
 const haptics=new Haptics();let arcadeRewards=null,arcadeRuns=null,matchRecord=null;
 const loadingScreen=document.getElementById('match-loading');
 const $=id=>document.getElementById(id);
@@ -83,7 +84,7 @@ function requestArtwork(bannerKeys=[],effectKeys=[]){
   void loadOptionalArtwork({
     banners:artworkState.banners,combatFx:artworkState.combatFx,state:artworkState,bannerKeys,effectKeys,
     loadImage:loadingImage,
-    loadManifest:async()=>{const response=await fetch('./assets/fx/manifest.json');if(!response.ok)throw new Error('Effects unavailable');return response.json();},
+    loadManifest:()=>loadGameJson('./assets/fx/manifest.json',{attempts:1}),
     onChange:()=>framePacer.invalidate()
   });
 }
@@ -304,7 +305,7 @@ function buildRoster(){
     const b=document.createElement('button');b.className='fighter-card';b.style.setProperty('--fighter',f.color);b.setAttribute('aria-label',f.name);b.setAttribute('aria-pressed','false');
     const img=document.createElement('img');img.dataset.src=fighterPortrait(f);img.alt='';img.decoding='async';const name=document.createElement('span');name.textContent=f.name.toUpperCase();b.append(img,name);b.onclick=()=>choose(i);$('roster').append(b);
     const option=document.createElement('option');option.value=i;option.textContent=f.name.toUpperCase();$('opponent').append(option);
-  });refreshPlayable();$('opponent').value='1';choose(chosen);
+  });refreshPlayable();$('opponent').value=String(playable.find(i=>i!==chosen)??1);choose(chosen);
   $('roster-select').onchange=()=>choose(Number($('roster-select').value));
   $('roster-prev').onclick=()=>{rosterSelection.turn(-1);renderRosterPage();};
   $('roster-next').onclick=()=>{rosterSelection.turn(1);renderRosterPage();};
@@ -705,7 +706,7 @@ $('boot-skip').onclick=finishBoot;
 document.querySelector('.topbar').inert=true;
 $('enter-game').onclick=async()=>{
   $('opening').hidden=true;selection.hidden=false;$('cabinet').classList.remove('at-title');modalState();
-  if(!preferences.muted)await sound.start();soundLabel();$('fight').focus();
+  if(!preferences.muted)void sound.start().then(soundLabel);soundLabel();$('fight').focus();
 };
 $('pause-fullscreen').onclick=()=>goFullscreen();
 $('pause-touch').onclick=()=>{input.padInUse=false;checkPadMode();};
@@ -753,6 +754,7 @@ function loop(now){
     // otherwise clear a just-drawn canvas until the following browser frame.
     checkPadMode();
     if(viewportPending){viewportPending=false;updateTouch();resizeRoster();}
+    input.beginFrame?.();
     const delta=Math.min((now-last)/1000,.10);last=now;
     input.escaping=escapeState();
     if(match?.options.mode==='online'&&onlineStarted&&!onlineFailed){
@@ -806,14 +808,17 @@ function loop(now){
 }
 async function init(){
   try{
-    const response=await fetch('./assets/roster.json',{cache:'no-store'});if(!response.ok)throw new Error('Roster unavailable');roster=await response.json();let campaignStorage=null;try{campaignStorage=globalThis.localStorage;}catch{}coach=new Coach(campaignStorage);championships=new Championship(roster,campaignStorage);arcadeRewards=new ArcadeRewards(roster,campaignStorage);arcadeRuns=new ArcadeRun(roster,campaignStorage);matchRecord=new MatchRecord(campaignStorage);secrets=new SecretFighters(roster,campaignStorage);secrets.adopt(championships);buildRoster();updateMatchRecord();
+    globalThis.lunacyBoot?.stage('Loading the fighter roster…');
+    roster=await loadGameJson('./assets/roster.json?v=0.26.0');if(!Array.isArray(roster)||roster.length!==40||roster.some(f=>!f.id||!f.animations?.idle?.length))throw new Error('The fighter roster is incomplete.');let campaignStorage=null;try{campaignStorage=globalThis.localStorage;}catch{}coach=new Coach(campaignStorage);championships=new Championship(roster,campaignStorage);arcadeRewards=new ArcadeRewards(roster,campaignStorage);arcadeRuns=new ArcadeRun(roster,campaignStorage);matchRecord=new MatchRecord(campaignStorage);secrets=new SecretFighters(roster,campaignStorage);secrets.adopt(championships);buildRoster();updateMatchRecord();
     ARENAS.forEach((a,i)=>{const option=document.createElement('option');option.value=i;option.textContent=a.name;$('arena').append(option);});
-    await loadArena(0);
+    globalThis.lunacyBoot?.stage('Preparing the arena…');
     const banners={},combatFx={};artworkState={banners,combatFx,pending:new Map()};
-    renderer=new Renderer($('game'),roster,atlases,arenas,banners,combatFx,{onContextLost:()=>recoverRuntime(new Error('The graphics surface was reset.'),true),onContextRestored:graphicsRestored});updateTouch();$('fight').disabled=false;updateChampionship();updateArcadeRewards();refreshSavedArcade();$('enter-game').disabled=false;$('enter-game').textContent='ENTER THE LUNACY';$('boot-start').disabled=false;$('boot-start').textContent='PRESS START';$('boot-start').focus();requestAnimationFrame(loop);
+    renderer=new Renderer($('game'),roster,atlases,arenas,banners,combatFx,{onContextLost:()=>recoverRuntime(new Error('The graphics surface was reset.'),true),onContextRestored:graphicsRestored});updateTouch();$('fight').disabled=false;updateChampionship();updateArcadeRewards();refreshSavedArcade();$('enter-game').disabled=false;$('enter-game').textContent='ENTER THE LUNACY';$('boot-start').disabled=false;$('boot-start').textContent='PRESS START';$('boot-start').focus();globalThis.lunacyBoot?.ready();requestAnimationFrame(loop);
+    // Menu setup is independent of decorative arena downloads.
+    void loadArena(0).catch(()=>status('Arena preview unavailable. FIGHT will retry.'));
     // The logo is tiny compared with the optional effects. Load it for branding,
     // then fetch announcements/effects only when a match actually needs them.
     requestArtwork(['unlocked','reversal','secondWind','timeout'],[]);
-  }catch(error){$('boot-start').textContent='RELOAD GAME';$('boot-start').disabled=false;$('boot-start').onclick=()=>location.reload();$('enter-game').textContent='RELOAD GAME';$('enter-game').disabled=false;$('enter-game').onclick=()=>location.reload();$('fight').textContent='RELOAD GAME';$('fight').disabled=false;$('fight').onclick=()=>location.reload();$('footer-status').textContent='GAME FILES COULD NOT LOAD. USE THE INCLUDED LOCAL SERVER OR GITHUB PAGES.';console.error(error);}
+  }catch(error){globalThis.lunacyBoot?.fail(error);$('boot-detail').textContent='Game files could not load. Check your connection, then retry. Your saved progress is kept.';$('boot-start').textContent='RELOAD GAME';$('boot-start').disabled=false;$('boot-start').onclick=()=>location.reload();$('enter-game').textContent='RELOAD GAME';$('enter-game').disabled=false;$('enter-game').onclick=()=>location.reload();$('fight').textContent='RELOAD GAME';$('fight').disabled=false;$('fight').onclick=()=>location.reload();$('footer-status').textContent='GAME FILES COULD NOT LOAD. USE THE INCLUDED LOCAL SERVER OR GITHUB PAGES.';console.error(error);}
 }
 init();

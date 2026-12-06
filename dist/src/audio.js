@@ -1,7 +1,7 @@
-import {SampleBank} from './sample-bank.js?v=0.25.3';
-import {impactGroup,gruntGroup} from './sound-events.js?v=0.25.3';
-import {MOVES} from './engine.js?v=0.25.3';
-import {finisherMove} from './fighter-profile.js?v=0.25.3';
+import {SampleBank} from './sample-bank.js?v=0.26.0';
+import {impactGroup,gruntGroup} from './sound-events.js?v=0.26.0';
+import {MOVES} from './engine.js?v=0.26.0';
+import {finisherMove} from './fighter-profile.js?v=0.26.0';
 // Supplied synthesized samples, with procedural fallbacks for missing audio.
 export class Sound {
   constructor(music=new Audio(),{bank=new SampleBank()}={}){
@@ -12,27 +12,31 @@ export class Sound {
   setTrack(track){
     const src=track==='fight-club'?(this.music.canPlayType('audio/ogg; codecs=vorbis')?'./assets/fight-club.ogg':'./assets/fight-club.mp3'):'./assets/jcw-theme.mp3';
     if(this.track===track)return;this.track=track;this.music.pause();this.music.src=src;
-    if(this.enabled&&!this.suspended)this.music.play().catch(()=>{});
+    if(this.enabled&&!this.suspended)this.playMusic();
   }
   enable(){return this.setEnabled(!this.enabled);}
   start(){this.suspended=false;return this.setEnabled(true);}
+  playMusic(){try{this.music.play()?.catch?.(()=>{});}catch{}}
+  resumeContext(){try{this.context?.resume?.()?.catch?.(()=>{});}catch{}}
   async setEnabled(on){
     this.enabled=Boolean(on);
     if(!this.enabled){this.music.pause();this.stopEffects();return false;}
     try{
-      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      const AudioContext=globalThis.AudioContext||globalThis.webkitAudioContext||globalThis.window?.AudioContext||globalThis.window?.webkitAudioContext;
       if(AudioContext&&(!this.context||this.context.state==='closed')){this.stopEffects();this.context=new AudioContext();this.noiseBuffer=null;this.lastCrowd=-10;this.lastGrunt=[-Infinity,-Infinity];}
-      if(this.context)void this.bank.load(this.context);
-      const playback=this.suspended?Promise.resolve():this.music.play();
-      await Promise.all([playback,this.suspended?null:this.context?.resume()]);
-    }catch{}return this.enabled;
+      if(this.context)void this.bank.load(this.context).catch(()=>{});
+    }catch{}
+    // Autoplay/codec policies may leave play or resume pending indefinitely.
+    // Sound is optional and never gates controls, menus or a match.
+    if(!this.suspended){this.playMusic();this.resumeContext();}
+    return this.enabled;
   }
   bootChime(){
     for(const [delay,freq,length] of [[0,261.63,.18],[.13,311.13,.18],[.26,392,.18],[.39,523.25,.42],[.52,261.63,.65],[.52,392,.65],[.52,659.25,.65],[2.08,783.99,.3],[3.2,130.81,.22]])this.tone(freq,length,'triangle',.055,freq,delay);
   }
   stopEffects(){for(const voice of [...this.voices])voice.dispose();this.footsteps=[];try{this.limiter?.disconnect();}catch{}this.limiter=null;}
-  suspend(){this.suspended=true;this.music.pause();this.stopEffects();this.context?.suspend?.().catch(()=>{});}
-  resume(){this.suspended=false;if(this.enabled){this.context?.resume().catch(()=>{});this.music.play().catch(()=>{});}}
+  suspend(){this.suspended=true;this.music.pause();this.stopEffects();try{this.context?.suspend?.()?.catch?.(()=>{});}catch{}}
+  resume(){this.suspended=false;if(this.enabled){this.resumeContext();this.playMusic();}}
   ready(){return this.enabled&&!this.suspended&&this.context&&this.context.state==='running'&&this.effectsVolume>0&&this.voices.size<this.maxVoices;}
   voice(source,gain,extra=[],tag=null){
     const nodes=[source,gain,...extra];let disposed=false;
